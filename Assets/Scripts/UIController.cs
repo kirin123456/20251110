@@ -152,5 +152,29 @@ public class UIController : MonoBehaviour
 
         AudioManager.instansce.PlaySFX(0);
     }
+
+    public void OnBattleResultConfirm()
+    {
+        if (BattleController.instance.playerHealth > 0)
+        {
+            if (GameManager.instance != null)
+            {
+                GameManager.instance.AdvanceFloor();
+                if (GameManager.instance.IsRunFinished())
+                    SceneManager.LoadScene("MainMenu");
+                else
+                    SceneManager.LoadScene("MapScene");
+            }
+            else
+            {
+                SceneManager.LoadScene("MainMenu");
+            }
+        }
+        else
+        {
+            SceneManager.LoadScene("MainMenu");
+        }
+    }
+
 }
 

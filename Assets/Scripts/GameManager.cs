@@ -1,17 +1,21 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
 
-    public int currentFloor = 0;   // ´ÙÀ½¿¡ ¼±ÅÃÇÒ Ãş
-    public int maxFloors = 5;      // ÃÑ ÀüÅõ ¼ö
+    public int currentFloor = 0;   // ë‹¤ìŒì— ì„ íƒí•  ì¸µ
+    public int maxFloors = 5;      // ì´ ì „íˆ¬ ìˆ˜
 
-    // Ãşº°·Î ¾î¶² ³ëµå¸¦ ¼±ÅÃÇß´ÂÁö (-1=¾ÆÁ÷)
+    // âœ… ì¶”ê°€: ë§µ ì‹œë“œ
+    public int mapSeed = -1;
+    public bool mapGenerated = false;
+
+    // ì¸µë³„ë¡œ ì–´ë–¤ ë…¸ë“œë¥¼ ì„ íƒí–ˆëŠ”ì§€ (-1=ì•„ì§)
     public List<int> chosenNodePerFloor = new List<int>();
 
-    // ¹æ¹®ÇÑ ³ëµå ÁıÇÕ: "floor:index" ¹®ÀÚ¿­·Î Å°¸¦ ¸¸µì´Ï´Ù.
+    // ë°©ë¬¸í•œ ë…¸ë“œ ì§‘í•©: "floor:index" ë¬¸ìì—´ë¡œ í‚¤ë¥¼ ë§Œë“­ë‹ˆë‹¤.
     private HashSet<string> visitedNodeKeys = new HashSet<string>();
 
     private void Awake()
@@ -26,7 +30,13 @@ public class GameManager : MonoBehaviour
             Destroy(gameObject);
         }
     }
-
+    // âœ… ë§µ ì´ˆê¸°í™” (MainMenu â†’ MapScene ì‹œì‘ ì‹œ í˜¸ì¶œ)
+    public void InitializeNewRun()
+    {
+        mapSeed = Random.Range(0, int.MaxValue);
+        mapGenerated = false;
+        currentFloor = 0;
+    }
     public void EnsureInit()
     {
         if (chosenNodePerFloor.Count != maxFloors)

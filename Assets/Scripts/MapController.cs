@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -7,16 +7,16 @@ public class MapController : MonoBehaviour
     public static MapController instance;
 
     [Header("Map Settings")]
-    public int floors = 5;                 // ÃÑ Ãş(ÀüÅõ) ¼ö
-    public int minNodesPerFloor = 2;       // Ãş´ç ÃÖ¼Ò ³ëµå ¼ö
-    public int maxNodesPerFloor = 4;       // Ãş´ç ÃÖ´ë ³ëµå ¼ö
-    public float xSpacing = 200f;          // °¡·Î °£°İ
-    public float ySpacing = 250f;          // ¼¼·Î °£°İ(Ãş °£ °£°İ)
+    public int floors = 5;                 // ì´ ì¸µ(ì „íˆ¬) ìˆ˜
+    public int minNodesPerFloor = 2;       // ì¸µë‹¹ ìµœì†Œ ë…¸ë“œ ìˆ˜
+    public int maxNodesPerFloor = 4;       // ì¸µë‹¹ ìµœëŒ€ ë…¸ë“œ ìˆ˜
+    public float xSpacing = 200f;          // ê°€ë¡œ ê°„ê²©
+    public float ySpacing = 250f;          // ì„¸ë¡œ ê°„ê²©(ì¸µ ê°„ ê°„ê²©)
 
     [Header("Prefabs / References")]
-    public GameObject nodePrefab;          // ¹öÆ°+MapNode ½ºÅ©¸³Æ®°¡ ºÙÀº ÇÁ¸®ÆÕ
-    public GameObject linePrefab;          // Image·Î ¸¸µç ¾ãÀº ¸·´ë ÇÁ¸®ÆÕ
-    public RectTransform mapParent;        // ³ëµå/¶óÀÎÀ» ´ãÀ» ºÎ¸ğ(Äµ¹ö½º ÇÏÀ§)
+    public GameObject nodePrefab;          // ë²„íŠ¼+MapNode ìŠ¤í¬ë¦½íŠ¸ê°€ ë¶™ì€ í”„ë¦¬íŒ¹
+    public GameObject linePrefab;          // Imageë¡œ ë§Œë“  ì–‡ì€ ë§‰ëŒ€ í”„ë¦¬íŒ¹
+    public RectTransform mapParent;        // ë…¸ë“œ/ë¼ì¸ì„ ë‹´ì„ ë¶€ëª¨(ìº”ë²„ìŠ¤ í•˜ìœ„)
 
     private readonly List<List<MapNode>> nodesByFloor = new List<List<MapNode>>();
 
@@ -27,35 +27,49 @@ public class MapController : MonoBehaviour
 
     private void Start()
     {
-        // 0) ÇÊ¼ö ÂüÁ¶ ´©¶ô ¹æÁö
-        if (mapParent == null) { Debug.LogError("[MapController] mapParent ¿¬°á ÇÊ¿ä"); return; }
-        if (nodePrefab == null) { Debug.LogError("[MapController] nodePrefab ¿¬°á ÇÊ¿ä"); return; }
-        if (linePrefab == null) { Debug.LogError("[MapController] linePrefab ¿¬°á ÇÊ¿ä"); return; }
+        // 0) í•„ìˆ˜ ì°¸ì¡° ëˆ„ë½ ë°©ì§€
+        if (mapParent == null) { Debug.LogError("[MapController] mapParent ì—°ê²° í•„ìš”"); return; }
+        if (nodePrefab == null) { Debug.LogError("[MapController] nodePrefab ì—°ê²° í•„ìš”"); return; }
+        if (linePrefab == null) { Debug.LogError("[MapController] linePrefab ì—°ê²° í•„ìš”"); return; }
 
-        // 1) GameManager º¸Àå
+        // 1) GameManager ë³´ì¥
         if (GameManager.instance == null)
         {
             var go = new GameObject("GameManager");
-            go.AddComponent<GameManager>(); // Awake¿¡¼­ instance + DontDestroyOnLoad
+            go.AddComponent<GameManager>(); // Awakeì—ì„œ instance + DontDestroyOnLoad
         }
         var gm = GameManager.instance;
         gm.maxFloors = floors;
         gm.EnsureInit();
 
-        // 2) ¸Ê »ı¼º + ¿¬°á¼± »ı¼º
+        // 2) ë§µ ìƒì„± + ì—°ê²°ì„  ìƒì„±
         GenerateMap();
         DrawConnections();
 
-        // 3) ÇöÀç Ãş¿¡¼­ °¡´ÉÇÑ ³ëµå¸¸ È°¼ºÈ­
+        // 3) í˜„ì¬ ì¸µì—ì„œ ê°€ëŠ¥í•œ ë…¸ë“œë§Œ í™œì„±í™”
         RefreshInteractable();
     }
 
     // -----------------------------
-    // A) ¸Ê »ı¼º (Ãş¸¶´Ù ³ëµå ÇÁ¸®ÆÕ »ı¼º)
+    // A) ë§µ ìƒì„± (ì¸µë§ˆë‹¤ ë…¸ë“œ í”„ë¦¬íŒ¹ ìƒì„±)
     // -----------------------------
     private void GenerateMap()
     {
-        // ±âÁ¸ ÀÚ½Ä Á¤¸®(¼±ÅÃ)
+
+        // âœ… GameManager ì‹œë“œ ì„¤ì •
+        
+            if (GameManager.instance.mapSeed == -1)
+                GameManager.instance.mapSeed = Random.Range(0, int.MaxValue);
+
+            Random.InitState(GameManager.instance.mapSeed);
+            GameManager.instance.mapGenerated = true;
+        
+
+        // âœ… ì´ì œë¶€í„°ëŠ” ê°™ì€ ì‹œë“œë¡œ ê³„ì† ê°™ì€ ë§µì´ ìƒì„±ë¨
+        // (ë³´ìŠ¤ í´ë¦¬ì–´ ë˜ëŠ” íŒ¨ë°° ì‹œê¹Œì§€ ìœ ì§€)
+
+
+        // ë§µ ì´ˆê¸°í™”
         for (int i = mapParent.childCount - 1; i >= 0; i--)
             Destroy(mapParent.GetChild(i).gameObject);
 
@@ -63,21 +77,38 @@ public class MapController : MonoBehaviour
 
         for (int f = 0; f < floors; f++)
         {
-            int count = Mathf.Clamp(Random.Range(minNodesPerFloor, maxNodesPerFloor + 1), 1, 99);
-            var floorList = new List<MapNode>(count);
+            // âœ… ë§ˆì§€ë§‰ ì¸µ(ë³´ìŠ¤ì¸µ)ì€ 1ê°œì˜ ë…¸ë“œë¡œ ê³ ì •
+            int nodeCount = (f == floors - 1)
+                ? 1
+                : Mathf.Clamp(Random.Range(minNodesPerFloor, maxNodesPerFloor + 1), 1, 99);
 
-            for (int i = 0; i < count; i++)
+            var floorList = new List<MapNode>(nodeCount);
+
+            for (int i = 0; i < nodeCount; i++)
             {
-                var nodeObj = Instantiate(nodePrefab, mapParent);
-                var rt = nodeObj.GetComponent<RectTransform>();
+                GameObject nodeObj = Instantiate(nodePrefab, mapParent);
+                RectTransform rt = nodeObj.GetComponent<RectTransform>();
 
-                float x = (i - (count - 1) * 0.5f) * xSpacing;
+                float x = (i - (nodeCount - 1) * 0.5f) * xSpacing;
                 float y = -f * ySpacing;
                 rt.anchoredPosition = new Vector2(x, y);
 
-                var node = nodeObj.GetComponent<MapNode>();
+                MapNode node = nodeObj.GetComponent<MapNode>();
                 node.floor = f;
                 node.indexInFloor = i;
+
+                // âœ… ë§ˆì§€ë§‰ ì¸µ ë…¸ë“œëŠ” ë¹¨ê°„ìƒ‰ìœ¼ë¡œ í‘œì‹œ
+                if (f == floors - 1)
+                {
+                    var txt = nodeObj.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+                    if (txt != null)
+                        txt.text = "BOSS";
+                    UnityEngine.UI.Image img = node.GetComponent<UnityEngine.UI.Image>();
+                    if (img != null)
+                        img.color = Color.red;
+
+
+                }
 
                 floorList.Add(node);
             }
@@ -87,7 +118,7 @@ public class MapController : MonoBehaviour
     }
 
     // ----------------------------------------
-    // B) Ãş°£ ¿¬°á¼± ±×¸®±â (´Ü¼ø ·£´ı 1~2°³ ¿¬°á)
+    // B) ì¸µê°„ ì—°ê²°ì„  ê·¸ë¦¬ê¸° (ë‹¨ìˆœ ëœë¤ 1~2ê°œ ì—°ê²°)
     // ----------------------------------------
     private void DrawConnections()
     {
@@ -96,19 +127,17 @@ public class MapController : MonoBehaviour
             var upper = nodesByFloor[f];
             var lower = nodesByFloor[f + 1];
 
+            // ëª¨ë“  upper ë…¸ë“œ â†’ ëª¨ë“  lower ë…¸ë“œ ì—°ê²°
             foreach (var from in upper)
             {
-                int connections = Random.Range(1, 3); // °¢ ³ëµå°¡ ´ÙÀ½ ÃşÀÇ 1~2°³ ³ëµå¿Í ¿¬°á
-                for (int c = 0; c < connections; c++)
+                foreach (var to in lower)
                 {
-                    int toIdx = Random.Range(0, lower.Count);
-                    var to = lower[toIdx];
-
                     DrawLine(from.GetComponent<RectTransform>(), to.GetComponent<RectTransform>());
                 }
             }
         }
     }
+
 
     private void DrawLine(RectTransform a, RectTransform b)
     {
@@ -127,42 +156,44 @@ public class MapController : MonoBehaviour
         Vector2 dir = pb - pa;
         float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
         rt.rotation = Quaternion.Euler(0, 0, angle);
+
+        lineObj.transform.SetAsFirstSibling();
     }
 
     // -----------------------------------------------------
-    // C) ³ëµå ¹öÆ° È°¼ºÈ­ Á¦¾î + ¾À ÀÌµ¿(ÀüÅõ ÁøÀÔ) Ã³¸®
+    // C) ë…¸ë“œ ë²„íŠ¼ í™œì„±í™” ì œì–´ + ì”¬ ì´ë™(ì „íˆ¬ ì§„ì…) ì²˜ë¦¬
     // -----------------------------------------------------
     public void RefreshInteractable()
     {
         var gm = GameManager.instance;
         int totalFloors = nodesByFloor.Count;
 
-        // ³ëµå°¡ ¾ÆÁ÷ ¾øÀ¸¸é ¸®ÅÏ
+        // ë…¸ë“œê°€ ì•„ì§ ì—†ìœ¼ë©´ ë¦¬í„´
         if (totalFloors == 0) return;
 
-        // ¸ğµç ¹öÆ° Àá±İ
+        // ëª¨ë“  ë²„íŠ¼ ì ê¸ˆ
         foreach (var floorList in nodesByFloor)
             foreach (var n in floorList)
                 n.SetInteractable(false);
 
-        // ¸ğµç Ãş ¿Ï·á ½Ã ³¡
+        // ëª¨ë“  ì¸µ ì™„ë£Œ ì‹œ ë
         if (gm.IsRunFinished()) return;
 
-        // ÇöÀç Ãş ¹üÀ§ Ã¼Å©
+        // í˜„ì¬ ì¸µ ë²”ìœ„ ì²´í¬
         if (gm.currentFloor < 0 || gm.currentFloor >= totalFloors)
         {
             Debug.LogWarning($"[MapController] currentFloor {gm.currentFloor} out of range");
             return;
         }
 
-        // Áö³­ ÃşÀº Àá±İ(ÀÌ¹Ì ÀüÃ¼ Àá±İÇßÀ¸¹Ç·Î Ç¥½Ã¸¸ º¯°æÇÏ°í ½Í´Ù¸é ¿©±â¼­ Ã³¸®)
+        // ì§€ë‚œ ì¸µì€ ì ê¸ˆ(ì´ë¯¸ ì „ì²´ ì ê¸ˆí–ˆìœ¼ë¯€ë¡œ í‘œì‹œë§Œ ë³€ê²½í•˜ê³  ì‹¶ë‹¤ë©´ ì—¬ê¸°ì„œ ì²˜ë¦¬)
         for (int f = 0; f < gm.currentFloor; f++)
         {
             var list = nodesByFloor[f];
             foreach (var n in list) n.SetInteractable(false);
         }
 
-        // ½ÃÀÛ Ãş: ¹æ¹®ÇÏÁö ¾ÊÀº ³ëµå ÀüºÎ È°¼ºÈ­
+        // ì‹œì‘ ì¸µ: ë°©ë¬¸í•˜ì§€ ì•Šì€ ë…¸ë“œ ì „ë¶€ í™œì„±í™”
         if (gm.currentFloor == 0)
         {
             foreach (var n in nodesByFloor[0])
@@ -171,19 +202,19 @@ public class MapController : MonoBehaviour
             return;
         }
 
-        // ±× ¿Ü Ãş:
+        // ê·¸ ì™¸ ì¸µ:
         int prev = gm.currentFloor - 1;
         int prevChosen = gm.GetChosenNode(prev);
 
-        // ¾ÆÁ÷ ÀÌÀü Ãş¿¡¼­ ¼±ÅÃ ±â·ÏÀÌ ¾ø´Ù¸é(ºñÁ¤»ó »óÅÂ) -> ÇöÀç Ãş ÀüÃ¼ È°¼ºÈ­(¹æ¹®ÇÑ °÷ Á¦¿Ü)·Î Æú¹é
+        // ì•„ì§ ì´ì „ ì¸µì—ì„œ ì„ íƒ ê¸°ë¡ì´ ì—†ë‹¤ë©´(ë¹„ì •ìƒ ìƒíƒœ) -> í˜„ì¬ ì¸µ ì „ì²´ í™œì„±í™”(ë°©ë¬¸í•œ ê³³ ì œì™¸)ë¡œ í´ë°±
         if (prevChosen < 0 || prevChosen >= nodesByFloor[prev].Count)
         {
             EnableWholeCurrentFloorIfSafe(gm.currentFloor);
             return;
         }
 
-        // [°£´Ü ¹öÀü] ¿¬°á Å×ÀÌºíÀ» ÀúÀåÇÏÁö ¾Ê´Â ±¸Á¶ÀÌ¹Ç·Î,
-        // ÇöÀç Ãş ÀüÃ¼¸¦ ÈÄº¸·Î È°¼ºÈ­(ÀÌ¹Ì ¹æ¹®ÇÑ ³ëµå´Â Á¦¿Ü)
+        // [ê°„ë‹¨ ë²„ì „] ì—°ê²° í…Œì´ë¸”ì„ ì €ì¥í•˜ì§€ ì•ŠëŠ” êµ¬ì¡°ì´ë¯€ë¡œ,
+        // í˜„ì¬ ì¸µ ì „ì²´ë¥¼ í›„ë³´ë¡œ í™œì„±í™”(ì´ë¯¸ ë°©ë¬¸í•œ ë…¸ë“œëŠ” ì œì™¸)
         EnableWholeCurrentFloorIfSafe(gm.currentFloor);
     }
 
@@ -199,30 +230,37 @@ public class MapController : MonoBehaviour
         }
     }
 
-    // ³ëµå Å¬¸¯ ½Ã È£Ãâ (MapNode¿¡¼­ ¹öÆ° Å¬¸¯À¸·Î ¿¬°áµÊ)
+    // ë…¸ë“œ í´ë¦­ ì‹œ í˜¸ì¶œ (MapNodeì—ì„œ ë²„íŠ¼ í´ë¦­ìœ¼ë¡œ ì—°ê²°ë¨)
     public void EnterNode(MapNode node)
     {
         var gm = GameManager.instance;
 
-        // ÇöÀç Ãş ³ëµå¸¸ ÀÔÀå Çã¿ë
+        // í˜„ì¬ ì¸µ ë…¸ë“œë§Œ ì…ì¥ í—ˆìš©
         if (node.floor != gm.currentFloor) return;
 
-        // ÀÌ¹Ì ¹æ¹®ÇÑ ³ëµå´Â ±İÁö
+        // ì´ë¯¸ ë°©ë¬¸í•œ ë…¸ë“œëŠ” ê¸ˆì§€
         if (gm.IsVisited(node.floor, node.indexInFloor))
         {
             node.SetInteractable(false);
             return;
         }
 
-        // ¼±ÅÃ/¹æ¹® ±â·Ï ÀúÀå
+        // ì„ íƒ/ë°©ë¬¸ ê¸°ë¡ ì €ì¥
         gm.SaveChoice(node.floor, node.indexInFloor);
 
-        // battle1~3 Áß ·£´ı ÁøÀÔ (¾À ÀÌ¸§Àº Build Settings¿¡ Á¤È®È÷ µî·Ï)
+        // âœ… ë§ˆì§€ë§‰ ì¸µ(ì˜ˆ: 5ì¸µ = ì¸ë±ìŠ¤ 4)ì´ë©´ ë³´ìŠ¤ ë°°í‹€ë¡œ ì´ë™
+        if (node.floor == 4)   // floorsê°€ 5ì¼ ë•Œ ë§ˆì§€ë§‰ì¸µì€ 4
+        {
+            SceneManager.LoadScene("BossBattle");
+            return;
+        }
+
+        // ê·¸ ì™¸ì—ëŠ” ì¼ë°˜ ë°°í‹€ë¡œ ëœë¤ ì§„ì…
         string randomBattle = "Battle " + Random.Range(1, 4);
         SceneManager.LoadScene(randomBattle);
     }
 
-    // ÀüÅõ ³¡³ª°í MapSceneÀ¸·Î º¹±ÍÇßÀ» ¶§ È£ÃâÇÏ°í ½Í´Ù¸é »ç¿ë
+    // ì „íˆ¬ ëë‚˜ê³  MapSceneìœ¼ë¡œ ë³µê·€í–ˆì„ ë•Œ í˜¸ì¶œí•˜ê³  ì‹¶ë‹¤ë©´ ì‚¬ìš©
     public void OnReturnedFromBattle()
     {
         RefreshInteractable();
